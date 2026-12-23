@@ -1,0 +1,163 @@
+\section{Structural Identifiability Analysis}
+\label{app:structural_identifiability}
+
+Structural identifiability was assessed using the
+\texttt{StructuralIdentifiability.jl} package in Julia. Because the
+transmission and recovery trade-off functions contain exponential terms,
+the auxiliary variables
+\[
+z_1(t)=\exp\left(-\frac{u(t)^2}{2\phi^2}\right),
+\qquad
+z_2(t)=\exp\left(-\frac{u(t)^2}{2\psi^2}\right)
+\]
+were introduced to obtain a rational representation of the model.
+The measured outputs used in the analysis were
+\[
+y_1(t)=k_1L(t)+k_2I(t), \qquad
+y_2(t)=\nu_1I(t)+\nu_2T(t), \qquad
+y_3(t)=u(t).
+\]
+
+The Julia implementation used for the structural identifiability analysis
+is provided below.
+
+\begin{verbatim}
+using StructuralIdentifiability
+
+tb_poly = @ODEmodel(
+    # ---- ODEs (N is inlined everywhere) ----
+    S'(t) = Lambda
+            - beta1*S(t)*I(t)/(S(t)+L(t)+I(t)+T(t)+R(t))
+            - (beta0*z1(t))*S(t)*T(t)/(S(t)+L(t)+I(t)+T(t)+R(t))
+            - mu*S(t)
+            + rho*R(t),
+
+    L'(t) = beta1*S(t)*I(t)/(S(t)+L(t)+I(t)+T(t)+R(t))
+            + (beta0*z1(t))*S(t)*T(t)/(S(t)+L(t)+I(t)+T(t)+R(t))
+            - (mu + eta + k1)*L(t),
+
+    I'(t) = eta*L(t)
+            - (mu + gamma1 + k2 + nu1)*I(t),
+
+    T'(t) = k1*L(t) + k2*I(t)
+            - (mu + gamma0*z2(t) + nu2)*T(t),
+
+    R'(t) = gamma1*I(t)
+            + gamma0*z2(t)*T(t)
+            - (mu + rho)*R(t),
+
+    # ---- Trait equation u'(t) ----
+    u'(t) = sigma^2 * (
+              ( (eta/(mu+eta+k1))
+                * (k2/(mu+gamma1+k2+nu1)) )
+                * (-(beta0/(phi^2))*u(t)*z1(t))
+                * (S(t)/(S(t)+L(t)+I(t)+T(t)+R(t)))
+
+            + ( (k1/(mu+eta+k1)) )
+                * (-(beta0/(phi^2))*u(t)*z1(t))
+                * (S(t)/(S(t)+L(t)+I(t)+T(t)+R(t)))
+
+            + ( (eta/(mu+eta+k1))
+                * (beta1/(mu+gamma1+k2+nu1)) )
+                * (-(gamma0/(psi^2))*u(t)*z2(t))
+                * (S(t)/(S(t)+L(t)+I(t)+T(t)+R(t)))
+
+            - (-(gamma0/(psi^2))*u(t)*z2(t))
+           ),
+
+    # ---- Auxiliary variables ----
+    # z1 = exp(-u^2/(2phi^2))
+    # z2 = exp(-u^2/(2psi^2))
+
+    z1'(t) = z1(t) * (-(u(t)/(phi^2))) * (
+               sigma^2 * (
+                   ( (eta/(mu+eta+k1))
+                     * (k2/(mu+gamma1+k2+nu1)) )
+                     * (-(beta0/(phi^2))*u(t)*z1(t))
+                     * (S(t)/(S(t)+L(t)+I(t)+T(t)+R(t)))
+
+                 + ( (k1/(mu+eta+k1)) )
+                     * (-(beta0/(phi^2))*u(t)*z1(t))
+                     * (S(t)/(S(t)+L(t)+I(t)+T(t)+R(t)))
+
+                 + ( (eta/(mu+eta+k1))
+                     * (beta1/(mu+gamma1+k2+nu1)) )
+                     * (-(gamma0/(psi^2))*u(t)*z2(t))
+                     * (S(t)/(S(t)+L(t)+I(t)+T(t)+R(t)))
+
+                 - (-(gamma0/(psi^2))*u(t)*z2(t))
+               )
+            ),
+
+    z2'(t) = z2(t) * (-(u(t)/(psi^2))) * (
+               sigma^2 * (
+                   ( (eta/(mu+eta+k1))
+                     * (k2/(mu+gamma1+k2+nu1)) )
+                     * (-(beta0/(phi^2))*u(t)*z1(t))
+                     * (S(t)/(S(t)+L(t)+I(t)+T(t)+R(t)))
+
+                 + ( (k1/(mu+eta+k1)) )
+                     * (-(beta0/(phi^2))*u(t)*z1(t))
+                     * (S(t)/(S(t)+L(t)+I(t)+T(t)+R(t)))
+
+                 + ( (eta/(mu+eta+k1))
+                     * (beta1/(mu+gamma1+k2+nu1)) )
+                     * (-(gamma0/(psi^2))*u(t)*z2(t))
+                     * (S(t)/(S(t)+L(t)+I(t)+T(t)+R(t)))
+
+                 - (-(gamma0/(psi^2))*u(t)*z2(t))
+               )
+            ),
+
+    # ---- Outputs (measured) ----
+    y1(t) = k1*L(t) + k2*I(t),
+    y2(t) = nu1*I(t) + nu2*T(t),
+    y3(t) = u(t)
+)
+
+# ---- Local structural identifiability ----
+loc = assess_local_identifiability(tb_poly)
+
+# ---- Parameter-specific structural identifiability ----
+pars = [Lambda, beta0, beta1, eta, gamma0, gamma1,
+        k1, k2, mu, nu1, nu2, phi, psi, rho, sigma]
+
+loc_pars = assess_local_identifiability(
+    tb_poly,
+    funcs_to_check=pars
+)
+\end{verbatim}
+
+The local structural identifiability analysis classified the
+epidemiological state variables $S(t)$, $L(t)$, $I(t)$, $T(t)$, and
+$R(t)$, together with the evolutionary trait $u(t)$, as locally
+structurally identifiable. The auxiliary variables $z_1(t)$ and
+$z_2(t)$ were not locally structurally identifiable.
+
+Restricting the analysis to the model parameters gave the following
+local structural identifiability results:
+
+\begin{verbatim}
+Lambda => 1
+beta0  => 0
+beta1  => 1
+eta    => 1
+gamma0 => 0
+gamma1 => 1
+k1     => 1
+k2     => 1
+mu     => 1
+nu1    => 1
+nu2    => 1
+phi    => 1
+psi    => 1
+rho    => 1
+sigma  => 1
+\end{verbatim}
+
+Here, 1 denotes local structural identifiability and 0 denotes
+non-identifiability. Thus, among the tested model parameters,
+$\Lambda$, $\beta_1$, $\eta$, $\gamma_1$, $k_1$, $k_2$, $\mu$,
+$\nu_1$, $\nu_2$, $\phi$, $\psi$, $\rho$, and $\sigma$ were locally
+structurally identifiable, whereas $\beta_0$ and $\gamma_0$ were not
+locally structurally identifiable under the chosen observation scheme.
