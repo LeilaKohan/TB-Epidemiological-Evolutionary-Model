@@ -1,0 +1,43 @@
+Structural Identifiability Analysis
+A Coupled Epidemiological-Evolutionary Model for Tuberculosis Dynamics
+
+Software: Julia
+Package: StructuralIdentifiability.jl
+Analysis: Local structural identifiability of the rational reformulation
+
+State Variable Results
+----------------------
+S(t)  => 1
+L(t)  => 1
+I(t)  => 1
+T(t)  => 1
+R(t)  => 1
+u(t)  => 1
+z1(t) => 0
+z2(t) => 0
+
+Parameter Results
+-----------------
+Lambda => 1
+beta0  => 0
+beta1  => 1
+eta    => 1
+gamma0 => 0
+gamma1 => 1
+k1     => 1
+k2     => 1
+mu     => 1
+nu1    => 1
+nu2    => 1
+phi    => 1
+psi    => 1
+rho    => 1
+sigma  => 1
+
+Interpretation
+--------------
+1 = Locally structurally identifiable
+0 = Not locally structurally identifiable
+
+These results correspond to the rational reformulation
+with unconstrained auxiliary-variable initial conditions.
