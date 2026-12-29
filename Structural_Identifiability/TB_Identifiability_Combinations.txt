@@ -1,0 +1,5 @@
+OrderedCollections.OrderedDict{Any, Bool} with 4 entries:
+  z1(t)*beta0 => 1
+  z2(t)*gamma0 => 1
+  phi => 1
+  psi => 1
